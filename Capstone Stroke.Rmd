@@ -1,0 +1,2146 @@
+---
+title: "Capstone Stroke"
+output: html_document
+date: "2026-10-02"
+---
+
+```{r}
+library(haven)
+library(dplyr)
+
+#Body Measure
+bm_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/BMX_G.XPT')
+bm_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/BMX_H_NHANES_1314.XPT')
+bm_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/BMX_I.XPT')
+
+#demographic
+dem_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/DEMO_G.XPT')
+dem_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/DEMO_H_NHANES_1314.XPT')
+dem_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/DEMO_I.XPT')
+
+#Medical Condition
+mc_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/MCQ_G.XPT')
+mc_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/MCQ_H_1314.XPT')
+mc_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/MCQ_I.XPT')
+
+#Blood Pressure
+bp_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/BPQ_G.XPT')
+bp_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/BPQ_H_1314.XPT')
+bp_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/BPQ_I.XPT')
+
+#Diabetes
+db_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/DIQ_G.XPT')
+db_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/DIQ_H_1314.XPT')
+db_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/DIQ_I.XPT')
+
+#Alcohol
+al_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/ALQ_G.XPT')
+al_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/ALQ_H_1314.XPT')
+al_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/ALQ_I.XPT')
+
+#Smoking
+sm_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/SMQ_G.XPT')
+sm_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/SMQ_H_1314.XPT')
+sm_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/SMQ_I.XPT')
+
+#Total Cholestrol
+ch_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/TCHOL_G.XPT')
+ch_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/TCHOL_H_1314.XPT')
+ch_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/TCHOL_I.XPT')
+#HDL
+dl_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/HDL_G.XPT')
+dl_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/HDL_H.XPT')
+dl_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/HDL_I.XPT')
+
+#TG
+ldltg_data_1112 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1112/TRIGLY_G.XPT')
+ldltg_data_1314 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1314/TRIGLY_H.XPT')
+ldltg_data_1516 <- read_xpt('E:/UCB/26 Fall/PH292/Database/Original Datasets/1516/TRIGLY_I.XPT')
+```
+
+```{r}
+#Body Measure data clean
+
+adi_1112 <- bm_data_1112 %>% #select BMI, WHtR, WC data
+  select(SEQN, BMXBMI, BMXHT, BMXWAIST, BMXSAD1, BMXSAD2, BMDAVSAD, BMXWT) %>%
+  mutate(WC = BMXWAIST, Sagittal_Abdominal_Diameter_1 = BMXSAD1, Sagittal_Abdominal_Diameter_2 = BMXSAD2, 
+  avg_Sagittal_Abdominal_Diameter = BMDAVSAD, BMI = BMXBMI, Height = BMXHT, Weight = BMXWT) %>%
+  rename(ID = SEQN) %>%
+  mutate(WHtR = WC/Height) %>%
+  mutate(ABSI = (WC/100) /
+       (BMI^(2/3) * (Height/100)^(1/2)))
+
+
+
+adi_1314 <- bm_data_1314 %>% #select BMI, WHtR, WC data
+  select(SEQN, BMXBMI, BMXHT, BMXWT, BMXWAIST, BMXSAD1, BMXSAD2, BMDAVSAD) %>%
+  mutate(WC = BMXWAIST, Sagittal_Abdominal_Diameter_1 = BMXSAD1, Sagittal_Abdominal_Diameter_2 = BMXSAD2, 
+  avg_Sagittal_Abdominal_Diameter = BMDAVSAD, BMI = BMXBMI, Height = BMXHT, Weight = BMXWT) %>%
+  rename(ID = SEQN) %>%
+  mutate(WHtR = WC/Height) %>%
+  mutate(ABSI = (WC/100) /
+       (BMI^(2/3) * (Height/100)^(1/2)))
+
+
+adi_1516 <- bm_data_1516 %>% #select BMI, WHtR, WC data
+  select(SEQN, BMXBMI, BMXHT, BMXWT, BMXWAIST, BMXSAD1, BMXSAD2, BMDAVSAD) %>%
+  mutate(WC = BMXWAIST, Sagittal_Abdominal_Diameter_1 = BMXSAD1, Sagittal_Abdominal_Diameter_2 = BMXSAD2, 
+  avg_Sagittal_Abdominal_Diameter = BMDAVSAD, BMI = BMXBMI, Height = BMXHT, Weight = BMXWT) %>%
+  rename(ID = SEQN) %>%
+  mutate(WHtR = WC/Height) %>%
+  mutate(ABSI = (WC/100) /
+       (BMI^(2/3) * (Height/100)^(1/2)))
+
+```
+
+```{r}
+#demographic data clean
+
+#11-12 cycle
+dmg_1112 <- dem_data_1112 %>%
+  select(SEQN, SDMVSTRA, SDMVPSU, RIDAGEYR, RIAGENDR, RIDRETH3, DMDEDUC2, DMDMARTL) %>% #select population at age of 60 and above
+  filter(RIDAGEYR >= 60) %>%
+    filter(!DMDEDUC2 %in% c(7, 9),
+         !DMDMARTL %in% c(77, 99)) %>%
+  mutate(Age = RIDAGEYR, ID = SEQN, Sex = RIAGENDR, Race = RIDRETH3, Education = DMDEDUC2, Martitus_status = DMDMARTL) %>%
+  mutate(Sex = factor(Sex, levels = c(1, 2), labels = c("Male", "Female")), 
+         Race = factor(Race, levels = c(1, 2, 3, 4, 6, 7), labels = c("Mexican American", "Other Hispanic", "	Non-Hispanic White", "Non-Hispanic Black", "Non-Hispanic Asian", "Other")), 
+         Education = factor(Education, levels = c(1, 2, 3, 4, 5), labels = c("Less than 9th grade", "9-11th grade & 12th without diploma", "High school graduate/GED or equivalent", "Some college or AA degree", "College graduate or above")), 
+         Martitus_status = factor(Martitus_status, c(1, 2, 3, 4, 5, 6), labels = c("Married", "Widowed", "Divorced", "Separated", "Never married", "Living with partner")))
+
+
+#13-14 cycle
+dmg_1314 <- dem_data_1314 %>%
+  select(SEQN, SDMVSTRA, SDMVPSU, RIDAGEYR, RIAGENDR, RIDRETH3, DMDEDUC2, DMDMARTL) %>% #select population at age of 60 and above
+  filter(RIDAGEYR >= 60) %>%
+    filter(!DMDEDUC2 %in% c(7, 9),
+         !DMDMARTL %in% c(77, 99)) %>%
+  mutate(Age = RIDAGEYR, ID = SEQN, Sex = RIAGENDR, Race = RIDRETH3, Education = DMDEDUC2, Martitus_status = DMDMARTL) %>%
+  mutate(Sex = factor(Sex, levels = c(1, 2), labels = c("Male", "Female")), 
+         Race = factor(Race, levels = c(1, 2, 3, 4, 6, 7), labels = c("Mexican American", "Other Hispanic", "	Non-Hispanic White", "Non-Hispanic Black", "Non-Hispanic Asian", "Other")), 
+         Education = factor(Education, levels = c(1, 2, 3, 4, 5), labels = c("Less than 9th grade", "9-11th grade & 12th without diploma", "High school graduate/GED or equivalent", "Some college or AA degree", "College graduate or above")), 
+         Martitus_status = factor(Martitus_status, c(1, 2, 3, 4, 5, 6), labels = c("Married", "Widowed", "Divorced", "Separated", "Never married", "Living with partner")))
+
+
+
+#15-16 cycle
+dmg_1516 <- dem_data_1516 %>%
+  select(SEQN, SDMVSTRA, SDMVPSU, RIDAGEYR, RIAGENDR, RIDRETH3, DMDEDUC2, DMDMARTL) %>% #select population at age of 60 and above
+  filter(RIDAGEYR >= 60) %>%
+    filter(!DMDEDUC2 %in% c(7, 9),
+         !DMDMARTL %in% c(77, 99)) %>%
+  mutate(Age = RIDAGEYR, ID = SEQN, Sex = RIAGENDR, Race = RIDRETH3, Education = DMDEDUC2, Martitus_status = DMDMARTL) %>%
+  mutate(Sex = factor(Sex, levels = c(1, 2), labels = c("Male", "Female")), 
+         Race = factor(Race, levels = c(1, 2, 3, 4, 6, 7), labels = c("Mexican American", "Other Hispanic", "	Non-Hispanic White", "Non-Hispanic Black", "Non-Hispanic Asian", "Other")), 
+         Education = factor(Education, levels = c(1, 2, 3, 4, 5), labels = c("Less than 9th grade", "9-11th grade & 12th without diploma", "High school graduate/GED or equivalent", "Some college or AA degree", "College graduate or above")), 
+         Martitus_status = factor(Martitus_status, c(1, 2, 3, 4, 5, 6), labels = c("Married", "Widowed", "Divorced", "Separated", "Never married", "Living with partner")))
+
+
+```
+
+```{r}
+#total cholestrol
+
+tc_1112 <- ch_data_1112 %>%
+  select(SEQN, LBDTCSI) %>%
+  mutate(ID = SEQN, Total_Cholestrol = LBDTCSI)
+
+tc_1314 <- ch_data_1314 %>%
+  select(SEQN, LBDTCSI) %>%
+  mutate(ID = SEQN, Total_Cholestrol = LBDTCSI)
+
+tc_1516 <- ch_data_1516 %>%
+  select(SEQN, LBDTCSI) %>%
+  mutate(ID = SEQN, Total_Cholestrol = LBDTCSI)
+
+
+#HDL
+hdl_1112 <- dl_data_1112 %>%
+  select(SEQN, LBDHDDSI) %>%
+  mutate(ID = SEQN, HDL = LBDHDDSI)
+
+
+hdl_1314 <- dl_data_1314 %>%
+  select(SEQN, LBDHDDSI) %>%
+  mutate(ID = SEQN, HDL = LBDHDDSI)
+
+
+hdl_1516 <- dl_data_1516 %>%
+  select(SEQN, LBDHDDSI) %>%
+  mutate(ID = SEQN, HDL = LBDHDDSI)
+
+
+#TG
+tg_1112 <- ldltg_data_1112 %>%
+  select(SEQN, LBDTRSI) %>%
+  mutate(ID = SEQN, TG = LBDTRSI)
+
+tg_1314 <- ldltg_data_1314 %>%
+  select(SEQN, LBDTRSI) %>%
+  mutate(ID = SEQN, TG = LBDTRSI)
+
+tg_1516 <- ldltg_data_1516 %>%
+  select(SEQN, LBDTRSI) %>%
+  mutate(ID = SEQN, TG = LBDTRSI)
+```
+
+```{r}
+#hypertension
+
+bp_1112 <- bp_data_1112 %>%
+  select(SEQN, BPQ020) %>%
+  filter(!BPQ020 %in% c(9)) %>%
+  mutate(ID = SEQN, hypertension = BPQ020) %>%
+  mutate(hypertension = factor(hypertension, levels = c(1, 2), labels = c("Yes", "No")))
+
+
+bp_1314 <- bp_data_1314 %>%
+  select(SEQN, BPQ020) %>%
+  filter(!BPQ020 %in% c(9)) %>%
+  mutate(ID = SEQN, hypertension = BPQ020) %>%
+  mutate(hypertension = factor(hypertension, levels = c(1, 2), labels = c("Yes", "No")))
+
+bp_1516 <- bp_data_1516 %>%
+  select(SEQN, BPQ020) %>%
+  filter(!BPQ020 %in% c(9)) %>%
+  mutate(ID = SEQN, hypertension = BPQ020) %>%
+  mutate(hypertension = factor(hypertension, levels = c(1, 2), labels = c("Yes", "No")))
+```
+
+```{r}
+#alcohol
+
+drk_1112 <- al_data_1112 %>%
+  select(SEQN, ALQ130) %>%
+  mutate(ID = SEQN, avg_daily_drink_in_a_year = ALQ130)
+
+drk_1314 <- al_data_1314 %>%
+  select(SEQN, ALQ130) %>%
+  mutate(ID = SEQN, avg_daily_drink_in_a_year = ALQ130)
+
+drk_1516 <- al_data_1516 %>%
+  select(SEQN, ALQ130) %>%
+  mutate(ID = SEQN, avg_daily_drink_in_a_year = ALQ130)
+```
+
+```{r}
+#diabetes
+
+dab_1112 <- db_data_1112 %>%
+  select(SEQN, DIQ010) %>%
+  filter(!DIQ010 %in% c(7, 9)) %>%
+  mutate(ID = SEQN, diabetes_diag = DIQ010) %>%
+  mutate(diabetes_diag = factor(diabetes_diag, levels = c(1,2,3), labels = c("Yes", "No", "Borderline")))
+
+dab_1314 <- db_data_1314 %>%
+  select(SEQN, DIQ010) %>%
+  filter(!DIQ010 %in% c(7, 9)) %>%
+  mutate(ID = SEQN, diabetes_diag = DIQ010) %>%
+  mutate(diabetes_diag = factor(diabetes_diag, levels = c(1,2,3), labels = c("Yes", "No", "Borderline")))
+
+dab_1516 <- db_data_1516 %>%
+  select(SEQN, DIQ010) %>%
+  filter(!DIQ010 %in% c(7, 9)) %>%
+  mutate(ID = SEQN, diabetes_diag = DIQ010) %>%
+  mutate(diabetes_diag = factor(diabetes_diag, levels = c(1,2,3), labels = c("Yes", "No", "Borderline")))
+```
+
+```{r}
+#smoking
+
+library(dplyr)
+
+smk_1112 <- sm_data_1112 %>%
+  select(SEQN, SMQ020) %>%
+  mutate(ID = SEQN, 
+         smoking_status = case_when(
+      SMQ020 == 1 ~ "smoker",
+      SMQ020 == 2 ~ "non-smoker",
+      TRUE ~ NA
+         ))
+
+
+smk_1314 <- sm_data_1314 %>%
+  select(SEQN, SMQ020) %>%
+  mutate(ID = SEQN, 
+         smoking_status = case_when(
+      SMQ020 == 1 ~ "smoker",
+      SMQ020 == 2 ~ "non-smoker",
+      TRUE ~ NA
+         ))
+
+smk_1516 <- sm_data_1516 %>%
+  select(SEQN, SMQ020) %>%
+  mutate(ID = SEQN, 
+         smoking_status = case_when(
+      SMQ020 == 1 ~ "smoker",
+      SMQ020 == 2 ~ "non-smoker",
+      TRUE ~ NA
+         ))
+```
+
+```{r}
+#medical condition
+
+ccd_1112 <- mc_data_1112 %>%
+  select(SEQN, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F) %>%
+  filter(!MCQ160B %in% c(7, 9), !MCQ160C %in% c(7, 9), !MCQ160D %in% c(7, 9), !MCQ160E %in% c(7, 9), !MCQ160F %in% c(7, 9)) %>%
+  mutate(ID = SEQN, congestive_heartfail = MCQ160B, coronary_heart_disease = MCQ160C, angina = MCQ160D, heart_atk = MCQ160E, stroke = MCQ160F) %>%
+  mutate(congestive_heartfail = factor(congestive_heartfail, levels = c(1,2), labels = c("Yes", "No")), coronary_heart_disease = factor(coronary_heart_disease, levels = c(1,2), labels = c("Yes", "No")), angina = factor(angina, levels = c(1,2), labels = c("Yes", "No")), heart_atk = factor(heart_atk, levels = c(1,2), labels = c("Yes", "No")), stroke = factor(stroke, levels = c(1,2), labels = c("Yes", "No")))
+
+ccd_1314 <- mc_data_1314 %>%
+  select(SEQN, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F) %>%
+  filter(!MCQ160B %in% c(7, 9), !MCQ160C %in% c(7, 9), !MCQ160D %in% c(7, 9), !MCQ160E %in% c(7, 9), !MCQ160F %in% c(7, 9)) %>%
+  mutate(ID = SEQN, congestive_heartfail = MCQ160B, coronary_heart_disease = MCQ160C, angina = MCQ160D, heart_atk = MCQ160E, stroke = MCQ160F) %>%
+  mutate(congestive_heartfail = factor(congestive_heartfail, levels = c(1,2), labels = c("Yes", "No")), coronary_heart_disease = factor(coronary_heart_disease, levels = c(1,2), labels = c("Yes", "No")), angina = factor(angina, levels = c(1,2), labels = c("Yes", "No")), heart_atk = factor(heart_atk, levels = c(1,2), labels = c("Yes", "No")), stroke = factor(stroke, levels = c(1,2), labels = c("Yes", "No")))
+
+ccd_1516 <- mc_data_1516 %>%
+  select(SEQN, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F) %>%
+  filter(!MCQ160B %in% c(7, 9), !MCQ160C %in% c(7, 9), !MCQ160D %in% c(7, 9), !MCQ160E %in% c(7, 9), !MCQ160F %in% c(7, 9)) %>%
+  mutate(ID = SEQN, congestive_heartfail = MCQ160B, coronary_heart_disease = MCQ160C, angina = MCQ160D, heart_atk = MCQ160E, stroke = MCQ160F) %>%
+  mutate(congestive_heartfail = factor(congestive_heartfail, levels = c(1,2), labels = c("Yes", "No")), coronary_heart_disease = factor(coronary_heart_disease, levels = c(1,2), labels = c("Yes", "No")), angina = factor(angina, levels = c(1,2), labels = c("Yes", "No")), heart_atk = factor(heart_atk, levels = c(1,2), labels = c("Yes", "No")), stroke = factor(stroke, levels = c(1,2), labels = c("Yes", "No")))
+
+```
+
+```{r}
+#11-12 cycle combination
+
+adi_1112_A <- adi_1112 %>%
+  select(ID, WC, Sagittal_Abdominal_Diameter_1, Sagittal_Abdominal_Diameter_2, avg_Sagittal_Abdominal_Diameter, BMI, WHtR, ABSI, Weight, Height)
+
+dmg_1112_A <- dmg_1112 %>%
+  select(ID, Sex, Race, Age, Education, Martitus_status, SDMVSTRA, SDMVPSU)
+
+tc_1112_A <- tc_1112 %>%
+  select(ID, Total_Cholestrol)
+
+hdl_1112_A <- hdl_1112 %>%
+  select(ID, HDL)
+
+tg_1112_A <- tg_1112 %>%
+  select(ID, TG)
+
+bp_1112_A <- bp_1112 %>%
+  select(ID, hypertension)
+
+drk_1112_A <- drk_1112 %>%
+  select(ID, avg_daily_drink_in_a_year)
+
+dab_1112_A <- dab_1112 %>%
+  select(ID, diabetes_diag)
+
+smk_1112_A <- smk_1112 %>%
+  select(ID, smoking_status)
+
+ccd_1112_A <- ccd_1112 %>%
+  select(ID, congestive_heartfail, coronary_heart_disease, angina, heart_atk, stroke)
+
+
+combine_data <- function(data_list, id = "ID") {
+  
+  result <- data_list[[1]]
+  
+  for (data in data_list[-1]) {
+    result <- left_join(result, data, by = id)
+  }
+  
+  return(result)
+}
+
+Capstone_data_1112 <- combine_data(
+  list(
+    dmg_1112_A,
+    adi_1112_A,
+    tc_1112_A,
+    tg_1112_A,
+    hdl_1112_A,
+    bp_1112_A,
+    drk_1112_A,
+    dab_1112_A,
+    smk_1112_A,
+    ccd_1112_A
+  )
+)
+
+Final_1112 <- Capstone_data_1112 %>%
+  mutate(
+    gender_code = case_when(
+      Sex == "Female" ~ 1,
+      Sex == "Male" ~ 0,
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    VAI = case_when(
+      Sex == "Female" ~
+        ((WC) / (36.58 + 1.89 * BMI)) *
+        (`TG` / 0.81) *
+        (1.52 / `HDL`),
+      
+      Sex == "Male" ~
+        ((WC)/ (39.68 + 1.88 * BMI)) *
+        (`TG` / 1.03) *
+        (1.31 / `HDL`),
+      
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    RFM = 64 - (20 * Height / WC) + 12 * gender_code
+  ) %>%
+  mutate(cycle = "11-12")
+```
+
+```{r}
+#13-14 cycle combination
+
+adi_1314_A <- adi_1314 %>%
+  select(ID, WC, Sagittal_Abdominal_Diameter_1, Sagittal_Abdominal_Diameter_2, avg_Sagittal_Abdominal_Diameter, BMI, WHtR, ABSI, Weight, Height)
+
+dmg_1314_A <- dmg_1314 %>%
+  select(ID, Sex, Race, Age, Education, Martitus_status, SDMVSTRA, SDMVPSU)
+
+tc_1314_A <- tc_1314 %>%
+  select(ID, Total_Cholestrol)
+
+hdl_1314_A <- hdl_1314 %>%
+  select(ID, HDL)
+
+tg_1314_A <- tg_1314 %>%
+  select(ID, TG)
+
+bp_1314_A <- bp_1314 %>%
+  select(ID, hypertension)
+
+drk_1314_A <- drk_1314 %>%
+  select(ID, avg_daily_drink_in_a_year)
+
+dab_1314_A <- dab_1314 %>%
+  select(ID, diabetes_diag)
+
+smk_1314_A <- smk_1314 %>%
+  select(ID, smoking_status)
+
+ccd_1314_A <- ccd_1314 %>%
+  select(ID, congestive_heartfail, coronary_heart_disease, angina, heart_atk, stroke)
+
+
+
+
+Capstone_data_1314 <- combine_data(
+  list(
+    dmg_1314_A,
+    adi_1314_A,
+    tc_1314_A,
+    tg_1314_A,
+    hdl_1314_A,
+    bp_1314_A,
+    drk_1314_A,
+    dab_1314_A,
+    smk_1314_A,
+    ccd_1314_A
+  )
+)
+
+Final_1314 <- Capstone_data_1314 %>%
+  mutate(
+    gender_code = case_when(
+      Sex == "Female" ~ 1,
+      Sex == "Male" ~ 0,
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    VAI = case_when(
+      Sex == "Female" ~
+        ((WC) / (36.58 + 1.89 * BMI)) *
+        (`TG` / 0.81) *
+        (1.52 / `HDL`),
+      
+      Sex == "Male" ~
+        ((WC) / (39.68 + 1.88 * BMI)) *
+        (`TG` / 1.03) *
+        (1.31 / `HDL`),
+      
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    RFM = 64 - (20 * Height / WC) + 12 * gender_code
+  ) %>%
+  mutate(cycle = "13-14")
+```
+
+```{r}
+#15-16 cycle combination
+
+adi_1516_A <- adi_1516 %>%
+  select(ID, WC, Sagittal_Abdominal_Diameter_1, Sagittal_Abdominal_Diameter_2, avg_Sagittal_Abdominal_Diameter, BMI, WHtR, ABSI, Weight, Height)
+
+dmg_1516_A <- dmg_1516 %>%
+  select(ID, Sex, Race, Age, Education, Martitus_status, SDMVSTRA, SDMVPSU)
+
+tc_1516_A <- tc_1516 %>%
+  select(ID, Total_Cholestrol)
+
+hdl_1516_A <- hdl_1516 %>%
+  select(ID, HDL)
+
+tg_1516_A <- tg_1516 %>%
+  select(ID, TG)
+
+bp_1516_A <- bp_1516 %>%
+  select(ID, hypertension)
+
+drk_1516_A <- drk_1516 %>%
+  select(ID, avg_daily_drink_in_a_year)
+
+dab_1516_A <- dab_1516 %>%
+  select(ID, diabetes_diag)
+
+smk_1516_A <- smk_1516 %>%
+  select(ID, smoking_status)
+
+ccd_1516_A <- ccd_1516 %>%
+  select(ID, congestive_heartfail, coronary_heart_disease, angina, heart_atk, stroke)
+
+
+
+
+Capstone_data_1516 <- combine_data(
+  list(
+    dmg_1516_A,
+    adi_1516_A,
+    tc_1516_A,
+    tg_1516_A,
+    hdl_1516_A,
+    bp_1516_A,
+    drk_1516_A,
+    dab_1516_A,
+    smk_1516_A,
+    ccd_1516_A
+  )
+)
+
+Final_1516 <- Capstone_data_1516 %>%
+  mutate(
+    gender_code = case_when(
+      Sex == "Female" ~ 1,
+      Sex == "Male" ~ 0,
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    VAI = case_when(
+      Sex == "Female" ~
+        ((WC) / (36.58 + 1.89 * BMI)) *
+        (`TG` / 0.81) *
+        (1.52 / `HDL`),
+      
+      Sex == "Male" ~
+        ((WC) / (39.68 + 1.88 * BMI)) *
+        (`TG` / 1.03) *
+        (1.31 / `HDL`),
+      
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  mutate(
+    RFM = 64 - (20 * Height / WC) + 12 * gender_code
+  ) %>%
+  mutate(cycle = "15-16")
+```
+
+```{r}
+#final data combine
+stroke_final <- bind_rows(
+  Final_1112,
+  Final_1314,
+  Final_1516
+)
+
+
+```
+
+```{r}
+library(haven)
+library(dplyr)
+#LE8 Calculation
+
+#import HEI data
+hei_data_1112 <- read.csv('E:/UCB/26 Fall/PH292/Database/HEI/HEI2011R.csv')
+hei_data_1314 <- read.csv('E:/UCB/26 Fall/PH292/Database/HEI/HEI2013R.csv')
+hei_data_1516 <- read.csv('E:/UCB/26 Fall/PH292/Database/HEI/HEI2015R.csv')
+
+
+#HEI selection
+library(dplyr)
+hei_1112 <- hei_data_1112 %>%
+  dplyr::select(
+    ID = SEQN,
+    HEI = HEI2015_TOTAL_SCORE,
+    Age = RIDAGEYR,
+    WTDRD1
+  )
+
+library(dplyr)
+hei_1314 <- hei_data_1314 %>%
+  dplyr::select(
+    ID = SEQN,
+    HEI = HEI2015_TOTAL_SCORE,
+    Age = RIDAGEYR,
+    WTDRD1
+  )
+
+library(dplyr)
+hei_1516 <- hei_data_1516 %>%
+  dplyr::select(
+    ID = SEQN,
+    HEI = HEI2015_TOTAL_SCORE,
+    Age = RIDAGEYR,
+    WTDRD1
+  )
+
+hei <- bind_rows(
+  hei_1112,
+  hei_1314,
+  hei_1516
+)
+
+
+```
+
+```{r}
+capstone_final <- capstone_final %>%
+  left_join(hei %>%
+              dplyr::select(ID, HEI, WTDRD1), by = "ID")
+```
+
+```{r}
+capstone_final <- capstone_final %>%
+  mutate(WTDRD1_6yr = WTDRD1/3) %>%
+  filter(!is.na(stroke))
+```
+
+```{r}
+#missing check
+summary(capstone_final)
+missing_summary <- capstone_final |>
+  summarise(
+    across(
+      everything(),
+      ~sum(is.na(.))
+    )
+  )
+
+missing_summary
+```
+
+```{r}
+#distribution
+
+plot(density(capstone_final$HEI, na.rm = TRUE))
+plot(density(capstone_final$WC, na.rm = TRUE))
+plot(density(capstone_final$WHtR, na.rm = TRUE))
+plot(density(capstone_final$BMI, na.rm = TRUE))
+plot(density(capstone_final$VAI, na.rm = TRUE))
+plot(density(capstone_final$RFM, na.rm = TRUE))
+plot(density(capstone_final$avg_Sagittal_Abdominal_Diameter, na.rm = TRUE))
+```
+
+```{r}
+#correlation matrix
+library(tidyverse)
+library(broom)
+
+adi_index <- capstone_final %>%
+  dplyr::select(BMI, WC, avg_Sagittal_Abdominal_Diameter, WHtR, ABSI, VAI, RFM)
+
+
+
+
+cor(
+  adi_index,
+  use = "pairwise.complete.obs",
+  method = "spearman"
+) %>%
+  knitr::kable(
+    caption = "adiposity index correlation matrix",
+    digit = 2
+  )
+```
+
+```{r}
+#correlation matrix
+library(tidyverse)
+library(broom)
+
+ccd_index <- capstone_final %>%
+  dplyr::select(angina, congestive_heartfail, coronary_heart_disease, heart_atk, hypertension, diabetes_diag) %>%
+  dplyr::mutate(dplyr::across(
+    everything(),
+    ~ ifelse(.x == "Yes", 1,
+             ifelse(.x == "No", 0, NA))
+  ))
+  
+
+
+
+
+cor(
+  ccd_index,
+  use = "pairwise.complete.obs",
+  method = "pearson"
+) %>%
+  knitr::kable(
+    caption = "adiposity index correlation matrix",
+    digit = 2
+  )
+```
+
+```{r}
+#boxplot
+
+boxplot(capstone_final$VAI, main = "VAI")
+boxplot(capstone_final$RFM, main = "RFM")
+
+```
+
+```{r}
+#summary
+
+library(dplyr)
+library(ggplot2)
+
+summary(capstone_final)
+```
+
+```{r}
+library(gtsummary)
+library(kableExtra)
+library(tidyverse)
+
+Stroke_T1 <- capstone_final |>
+  dplyr::select(Age, Sex, Race, Education, Martitus_status, BMI, WC,
+                avg_Sagittal_Abdominal_Diameter, WHtR, ABSI, Height,
+                hypertension, diabetes_diag, smoking_status,
+                congestive_heartfail, coronary_heart_disease, angina,
+                heart_atk, VAI, RFM, HEI, stroke) |>
+  tbl_summary(
+    by = stroke,
+    label = list(
+      Age ~ "Age (Years), Mean(SD)",
+      Sex ~ "Sex, n(%)",
+      Race ~ "Race, n(%)",
+      Education ~ "Education",
+      Martitus_status ~ "Marital status",
+      BMI ~ "BMI (kg/m^2), Mean(SD)",
+      WC ~ "Waist Circumference (cm), Mean(SD)",
+      avg_Sagittal_Abdominal_Diameter ~ "Average Sagittal Abdominal Diameter (cm), Mean(SD)",
+      WHtR ~ "Waist-to-Height Ratio, Mean(SD)",
+      ABSI ~ "ABSI, Mean(SD)",
+      Height ~ "Height (cm), Mean(SD)",
+      hypertension ~ "Hypertension, n(%)",
+      diabetes_diag ~ "Diabetes, n(%)",
+      smoking_status ~ "Smoking, n(%)",
+      congestive_heartfail ~ "Congestive heart failure, n(%)",
+      coronary_heart_disease ~ "Coronary heart disease, n(%)",
+      angina ~ "Angina, n(%)",
+      heart_atk ~ "Heart attack, n(%)",
+      VAI ~ "VAI, Mean(SD)",
+      RFM ~ "RFM (%), Mean(SD)",
+      HEI ~ "HEI, Mean(SD)"
+    ),
+    type = list(
+      c(Age, BMI, WC,
+        avg_Sagittal_Abdominal_Diameter, WHtR, ABSI, Height,
+        VAI, RFM, HEI) ~ "continuous",
+      c(Sex, Race, Education, Martitus_status, hypertension,
+        diabetes_diag, smoking_status,congestive_heartfail, coronary_heart_disease, angina, heart_atk) ~ "categorical"
+    ),
+    statistic = list(
+      all_continuous() ~ "{mean} ({sd})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    digits = list(
+      all_continuous() ~ 1,
+      all_categorical() ~ c(0, 1)
+    ),
+    missing = "no"
+  ) |>
+  add_overall() |>
+  add_n() |>
+  add_p() |>
+  bold_labels() |>
+  modify_caption("Characteristics of the study population")
+
+Stroke_T1 |>
+  as_kable_extra() |>
+  kable_styling(latex_options = c("hold_position", "scale_down"))
+```
+
+```{r}
+#t-test & Wilcoxon rank-sum test
+
+library(tidyverse)
+library(broom)
+library(survey)
+
+library(survey)
+
+capstone_final <- capstone_final |>
+  mutate(stroke = factor(stroke, levels = c("No", "Yes")),
+    across(c(vigorous_activity, moderate_activity, hypertension, diabetes_diag, congestive_heartfail, coronary_heart_disease, heart_atk, angina),
+                ~ relevel(factor(.x), ref = "No")))
+
+capstone_final <- capstone_final %>%
+  mutate(
+    ABSI_001 = ABSI / 0.001
+  ) %>%
+  mutate(WHtR_001 = WHtR / 0.01)
+
+
+
+weight_analysis <- capstone_final |>
+  filter(
+    !is.na(HEI),
+    !is.na(WTDRD1_6yr),
+    !is.na(SDMVSTRA),
+    !is.na(SDMVPSU)
+  )
+
+nhanes_design <- svydesign(
+  ids = ~SDMVPSU,
+  strata = ~SDMVSTRA,
+  weights = ~WTDRD1_6yr,
+  nest = TRUE,
+  data = weight_analysis
+)
+
+test_exp <- c("BMI", "WC", "WHtR_001", "ABSI_001", "VAI", "RFM", "avg_Sagittal_Abdominal_Diameter")
+
+res <- map_dfr(test_exp, function(v) {
+  f <- reformulate("stroke", response = v)
+  t_res <- svyttest(f, design = nhanes_design)
+  w_res <- wilcox.test(f, data = capstone_final, exact = FALSE)
+  tibble(
+    variable = v,
+    t_p      = t_res$p.value,
+    wilcox_p = w_res$p.value
+  )
+}) |>
+  mutate(across(c(t_p, wilcox_p), ~ round(.x, 4)))
+
+res
+```
+
+```{r}
+#logistic regression for BMI
+library(broom)
+library(tidyverse)
+library(dbplyr)
+library(survey)
+
+
+#model I: unadjusted
+
+logit.bmi.un <- svyglm(stroke ~ BMI, design = nhanes_design,
+  family = quasibinomial())
+
+
+logit_bmi_un_coef <-tidy(
+ logit.bmi.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_bmi_un_coef
+
+summary(logit.bmi.un)
+
+#model II: partially adjusted
+
+logit.bmi.padj <- svyglm(stroke ~ BMI + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.bmi.padj)
+
+logit_bmi_padj_coef <-tidy(
+ logit.bmi.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_bmi_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.bmi.adj <- svyglm(stroke ~ BMI + Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.bmi.adj)
+
+logit_bmi_adj_coef <-tidy(
+ logit.bmi.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_bmi_adj_coef
+
+
+```
+
+```{r}
+library(broom)
+library(dplyr)
+library(ggplot2)
+
+
+bmi.sum <- logit_bmi_adj_coef %>%
+  filter(!term %in% c("BMI", "(Intercept)"))
+
+
+
+bmi.sum <- bmi.sum %>% 
+mutate(
+    Model = "Model 3: Full Adjusted",
+    OR_CI = sprintf(
+      "%.3f (%.3f, %.3f)",
+      estimate, conf.low, conf.high
+    ),
+    P_value = ifelse(
+      p.value < 0.001,
+      "<0.001",
+      sprintf("%.3f", p.value)
+    )
+  )
+
+bmi.sum
+
+#forest plot
+library(forestplot)   
+
+bmi.sum |>
+  forestplot(
+    labeltext = c(
+      term,
+      OR_CI,
+      P_value
+    ),
+    mean = estimate,
+    lower = conf.low,
+    upper = conf.high,
+    clip = c(0.3, 7),
+    vertices = TRUE,
+    xlog = TRUE,
+    fn.ci_norm = fpDrawCircleCI,
+    zero = 1,
+    boxsize = 0.4,
+    graph.pos = 2,
+    xlab = "Odds Ratio (95% CI)"
+  ) |>
+  fp_add_header(
+    term = c("", "Covariate"),
+    OR_CI = c("", "OR (95% CI)"),
+    P_value = c("", "P-value")
+  ) |>
+  fp_set_style(
+    box = "royalblue",
+    line = "darkblue",
+    summary = "royalblue",
+    align = c("l", "c", "c")
+  )
+
+
+
+       
+
+```
+
+```{r}
+library(ggplot2)
+library(patchwork)
+
+p1.bmi <- ggplot(bmi.sum, aes(x = estimate, y = term)) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "gray50") +
+  geom_errorbar(
+    aes(xmin = conf.low, xmax = conf.high),
+    orientation = "y",
+    width = 0.2
+  ) +
+  geom_point(shape = 16, size = 2.5) +
+  scale_x_log10(
+    breaks = c(0.3, 0.6, 1, 2.5, 5, 7),
+    limits = c(0.3, 7)
+  ) +
+  labs(x = "Odds Ratio (log scale)", y = NULL) +
+  theme_bw() +
+  theme(
+    axis.text.y = element_text(size = 9),
+    plot.margin = margin(5, 5, 5, 5)
+  )
+
+# OR (95% CI) column
+p2.bmi <- ggplot(bmi.sum, aes(y = term, x = 0, label = OR_CI)) +
+  geom_text(hjust = 0, size = 3.2) +
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  labs(title = "OR (95% CI)", x = NULL, y = NULL) +
+  theme_void() +
+  theme(plot.title = element_text(size = 10, face = "bold"))
+
+# P-value column
+p3.bmi <- ggplot(bmi.sum, aes(y = term, x = 0, label = P_value)) +
+  geom_text(hjust = 0, size = 3.2) +
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  labs(title = "P-value", x = NULL, y = NULL) +
+  theme_void() +
+  theme(plot.title = element_text(size = 10, face = "bold"))
+
+# Combine plots
+(p1.bmi + p2.bmi + p3.bmi) +
+  plot_layout(widths = c(3, 1.7, 0.8))
+```
+
+```{r}
+#logistic regression for WC
+library(broom)
+
+#model I: unadjusted
+
+logit.WC.un <- svyglm(stroke ~ WC, design = nhanes_design, family = quasibinomial())
+
+
+logit_WC_un_coef <-tidy(
+ logit.WC.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WC_un_coef
+
+summary(logit.WC.un)
+
+#model II: partially adjusted
+
+logit.WC.padj <- svyglm(stroke ~ WC + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.WC.padj)
+
+logit_WC_padj_coef <-tidy(
+ logit.WC.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WC_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.WC.adj <- svyglm(stroke ~ WC + Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.WC.adj)
+
+logit_WC_adj_coef <-tidy(
+ logit.WC.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WC_adj_coef
+
+
+```
+
+```{r}
+#logistic regression for WHtR
+library(broom)
+
+#model I: unadjusted
+
+logit.WHtR.un <- svyglm(stroke ~ WHtR_001, design = nhanes_design, family = quasibinomial())
+
+
+logit_WHtR_un_coef <-tidy(
+ logit.WHtR.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WHtR_un_coef
+
+summary(logit.WHtR.un)
+
+#model II: partially adjusted
+
+logit.WHtR.padj <- svyglm(stroke ~ WHtR_001 + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.WHtR.padj)
+
+logit_WHtR_padj_coef <-tidy(
+ logit.WHtR.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WHtR_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.WHtR.adj <- svyglm(stroke ~ WHtR_001 + Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.WHtR.adj)
+
+logit_WHtR_adj_coef <-tidy(
+ logit.WHtR.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_WHtR_adj_coef
+
+
+```
+
+```{r}
+#logistic regression for SAD
+library(broom)
+
+#model I: unadjusted
+
+logit.sad.un <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter, design = nhanes_design, family = quasibinomial())
+
+
+logit_sad_un_coef <-tidy(
+ logit.sad.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_sad_un_coef
+
+summary(logit.sad.un)
+
+#model II: partially adjusted
+
+logit.sad.padj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.sad.padj)
+
+logit_sad_padj_coef <-tidy(
+ logit.sad.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_sad_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.sad.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter + Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.sad.adj)
+
+logit_sad_adj_coef <-tidy(
+ logit.sad.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_sad_adj_coef
+```
+
+```{r}
+#logistic regression for RFM
+library(broom)
+
+#model I: unadjusted
+
+logit.rfm.un <- svyglm(stroke ~ RFM, design = nhanes_design, family = quasibinomial())
+
+
+logit_rfm_un_coef <-tidy(
+ logit.rfm.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_rfm_un_coef
+
+summary(logit.rfm.un)
+
+#model II: partially adjusted
+
+logit.rfm.padj <- svyglm(stroke ~ RFM + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.rfm.padj)
+
+logit_rfm_padj_coef <-tidy(
+ logit.rfm.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_rfm_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.rfm.adj <- svyglm(stroke ~ RFM + Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.rfm.adj)
+
+logit_rfm_adj_coef <-tidy(
+ logit.rfm.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_rfm_adj_coef
+```
+
+```{r}
+#logistic regression for VAI
+library(broom)
+
+#model I: unadjusted
+
+logit.vai.un <- svyglm(stroke ~ VAI, design = nhanes_design, family = quasibinomial())
+
+
+logit_vai_un_coef <-tidy(
+ logit.vai.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_vai_un_coef
+
+summary(logit.vai.un)
+
+#model II: partially adjusted
+
+logit.vai.padj <- svyglm(stroke ~ VAI + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.vai.padj)
+
+logit_vai_padj_coef <-tidy(
+ logit.vai.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_vai_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.vai.adj <- svyglm(stroke ~ VAI + Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.vai.adj)
+
+logit_vai_adj_coef <-tidy(
+ logit.vai.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_vai_adj_coef
+```
+
+```{r}
+#logistic regression for ABSI
+library(broom)
+
+
+#model I: unadjusted
+
+logit.absi.un <- svyglm(stroke ~ ABSI_001, design = nhanes_design, family = quasibinomial())
+
+
+logit_absi_un_coef <-tidy(
+ logit.absi.un,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_absi_un_coef
+
+summary(logit.absi.un)
+
+#model II: partially adjusted
+
+logit.absi.padj <- svyglm(stroke ~ ABSI_001 + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+summary(logit.absi.padj)
+
+logit_absi_padj_coef <-tidy(
+ logit.absi.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_absi_padj_coef
+
+
+
+#model III: fully adjusted
+
+
+logit.absi.adj <- svyglm(stroke ~ ABSI_001 + Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+summary(logit.absi.adj)
+
+logit_absi_adj_coef <-tidy(
+ logit.absi.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+logit_absi_adj_coef
+```
+
+```{r}
+#model selection
+library(survey)
+
+#BMI
+regTermTest(logit.bmi.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.bmi.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.bmi.un, logit.bmi.padj, method = "LRT")
+anova(logit.bmi.padj, logit.bmi.adj, method = "LRT")
+
+BIC(logit.bmi.un, logit.bmi.padj, logit.bmi.adj, maximal = logit.bmi.adj)
+
+
+#WC
+regTermTest(logit.WC.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.WC.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.WC.un, logit.WC.padj, method = "LRT")
+anova(logit.WC.padj, logit.WC.adj, method = "LRT")
+
+BIC(logit.WC.un, logit.WC.padj, logit.WC.adj, maximal = logit.WC.adj)
+
+#WHtR
+regTermTest(logit.WHtR.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.WHtR.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.WHtR.un, logit.WHtR.padj, method = "LRT")
+anova(logit.WHtR.padj, logit.WHtR.adj, method = "LRT")
+
+BIC(logit.WHtR.un, logit.WHtR.padj, logit.WHtR.adj, maximal = logit.WHtR.adj)
+
+#RFM
+regTermTest(logit.rfm.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.rfm.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.rfm.un, logit.rfm.padj, method = "LRT")
+anova(logit.rfm.padj, logit.rfm.adj, method = "LRT")
+
+BIC(logit.rfm.un, logit.rfm.padj, logit.rfm.adj, maximal = logit.rfm.adj)
+
+#ABSI
+regTermTest(logit.absi.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.absi.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.absi.un, logit.absi.padj, method = "LRT")
+anova(logit.absi.padj, logit.absi.adj, method = "LRT")
+
+BIC(logit.absi.un, logit.absi.padj, logit.absi.adj, maximal = logit.absi.adj)
+
+#VAI
+regTermTest(logit.vai.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.vai.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.vai.un, logit.vai.padj, method = "LRT")
+anova(logit.vai.padj, logit.vai.adj, method = "LRT")
+
+BIC(logit.vai.un, logit.vai.padj, logit.vai.adj, maximal = logit.vai.adj)
+
+#SAD
+regTermTest(logit.sad.padj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status)
+
+regTermTest(logit.sad.adj, ~ Sex + Age + Education + Martitus_status + HEI + smoking_status + hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk)
+
+anova(logit.sad.un, logit.sad.padj, method = "LRT")
+anova(logit.sad.padj, logit.sad.adj, method = "LRT")
+
+BIC(logit.sad.un, logit.sad.padj, logit.sad.adj, maximal = logit.sad.adj)
+```
+
+```{r}
+#coefficient collection for table
+
+logit_bmi_adj_coef[2,]
+logit_WC_adj_coef[2,]
+logit_WHtR_adj_coef[2,]
+logit_vai_adj_coef[2,]
+logit_sad_adj_coef[2,]
+logit_absi_adj_coef[2,]
+logit_rfm_adj_coef[2,]
+
+logit_bmi_padj_coef[2,]
+logit_WC_padj_coef[2,]
+logit_WHtR_padj_coef[2,]
+logit_vai_padj_coef[2,]
+logit_sad_padj_coef[2,]
+logit_absi_padj_coef[2,]
+logit_rfm_padj_coef[2,]
+
+logit_bmi_un_coef[2,]
+logit_WC_un_coef[2,]
+logit_WHtR_un_coef[2,]
+logit_vai_un_coef[2,]
+logit_sad_un_coef[2,]
+logit_absi_un_coef[2,]
+logit_rfm_un_coef[2,]
+```
+
+```{r}
+#BMI VIF, sensitivity
+
+library(car)
+library(broom)
+library(tidyverse)
+library(dbplyr)
+library(survey)
+
+bmi.padj.nopa <- svyglm(stroke ~ BMI + Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+bmi_padj_nopa_coef <-tidy(
+ bmi.padj.nopa,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+
+bmi_padj_nopa_coef
+
+vif(logit.bmi.padj)
+vif(bmi.padj.nopa)
+
+
+bmi.adj.nopa <- svyglm(stroke ~ BMI + Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+
+bmi_adj_nopa_coef <-tidy(
+ bmi.adj.nopa,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+
+bmi_adj_nopa_coef
+
+vif(logit.bmi.adj)
+vif(bmi.adj.nopa)
+```
+
+```{r}
+#WC VIF, sensitivity
+
+wc.padj.nopa <- svyglm(stroke ~ WC + Sex + Age + Education + Martitus_status + HEI + smoking_status + vigorous_activity + moderate_activity, design = nhanes_design, family = quasibinomial())
+
+
+wc_padj_nopa_coef <-tidy(
+ wc.padj.nopa,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+
+wc_padj_nopa_coef
+
+vif(logit.WC.padj)
+vif(wc.padj.nopa)
+
+
+
+wc.adj.nopa <- svyglm(stroke ~ WC + Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+
+wc_adj_nopa_coef <-tidy(
+ wc.adj.nopa,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+
+wc_adj_nopa_coef
+
+vif(logit.WC.adj)
+vif(wc.adj.nopa)
+```
+
+```{r}
+#age subgroup analysis
+library(car)
+library(broom)
+library(tidyverse)
+library(dbplyr)
+library(survey)
+
+capstone_final <- capstone_final %>%
+  mutate(
+    Age_group = case_when(
+      Age >= 60 & Age < 70 ~ "60-69",
+      Age >= 70 & Age < 80 ~ "70-79",
+      Age >= 80 ~ "80+"
+    ),
+    Age_group = factor(
+      Age_group,
+      levels = c("60-69", "70-79", "80+")
+    )
+  )
+
+nhanes_design <- update(
+  nhanes_design,
+  Age_group = cut(
+    Age,
+    breaks = c(60, 70, 80, Inf),
+    right = FALSE,
+    labels = c("60-69", "70-79", "80+")
+  )
+)
+
+age.bmi.adj <- svyglm(stroke ~ BMI*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.wc.adj <- svyglm(stroke ~ WC*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.whtr.adj <- svyglm(stroke ~ WHtR_001*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.rfm.adj <- svyglm(stroke ~ RFM*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.absi.adj <- svyglm(stroke ~ ABSI_001*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.sad.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter*Age_group + Sex + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+age.vai.adj <- svyglm(stroke ~ VAI*Age_group + Sex + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+
+mod.sum <- function(model) {
+  tidy(
+    model,
+    conf.int = TRUE,
+    conf.level = 0.95,
+    exponentiate = TRUE
+  )
+}
+
+age_bmi_coef <- mod.sum(age.bmi.adj)
+age_bmi_coef
+age_wc_coef <- mod.sum(age.wc.adj)
+age_wc_coef
+age_whtr_coef <- mod.sum(age.whtr.adj)
+age_whtr_coef
+age_rfm_coef <- mod.sum(age.rfm.adj)
+age_rfm_coef
+age_absi_coef <- mod.sum(age.absi.adj)
+age_absi_coef
+age_sad_coef <- mod.sum(age.sad.adj)
+age_sad_coef
+age_vai_coef <- mod.sum(age.vai.adj)
+age_vai_coef
+
+
+```
+
+```{r}
+regTermTest(age.bmi.adj, ~ BMI:Age_group)
+regTermTest(age.wc.adj, ~ WC:Age_group)
+regTermTest(age.whtr.adj, ~ WHtR_001:Age_group)
+regTermTest(age.absi.adj, ~ ABSI_001:Age_group)
+regTermTest(age.sad.adj, ~ avg_Sagittal_Abdominal_Diameter:Age_group)
+regTermTest(age.rfm.adj, ~ RFM:Age_group)
+regTermTest(age.vai.adj, ~ VAI:Age_group)
+```
+
+```{r}
+#sex subgroup analysis
+library(survey)
+
+sex.bmi.adj <- svyglm(stroke ~ BMI*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.wc.adj <- svyglm(stroke ~ WC*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.whtr.adj <- svyglm(stroke ~ WHtR_001*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.rfm.adj <- svyglm(stroke ~ RFM*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.absi.adj <- svyglm(stroke ~ ABSI_001*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.sad.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter*Sex + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+sex.vai.adj <- svyglm(stroke ~ VAI*Sex + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+
+
+
+sex_bmi_coef <- mod.sum(sex.bmi.adj)
+sex_bmi_coef
+sex_wc_coef <- mod.sum(sex.wc.adj)
+sex_wc_coef
+sex_whtr_coef <- mod.sum(sex.whtr.adj)
+sex_whtr_coef
+sex_rfm_coef <- mod.sum(sex.rfm.adj)
+sex_rfm_coef
+sex_absi_coef <- mod.sum(sex.absi.adj)
+sex_absi_coef
+sex_sad_coef <- mod.sum(sex.sad.adj)
+sex_sad_coef
+sex_vai_coef <- mod.sum(sex.vai.adj)
+sex_vai_coef
+```
+
+```{r}
+regTermTest(sex.bmi.adj, ~ BMI:Sex)
+regTermTest(sex.wc.adj, ~ WC:Sex)
+regTermTest(sex.whtr.adj, ~ WHtR_001:Sex)
+regTermTest(sex.absi.adj, ~ ABSI_001:Sex)
+regTermTest(sex.sad.adj, ~ avg_Sagittal_Abdominal_Diameter:Sex)
+regTermTest(sex.rfm.adj, ~ RFM:Sex)
+regTermTest(sex.vai.adj, ~ VAI:Sex)
+```
+
+```{r}
+#diabetes subgroup
+
+
+diab.bmi.adj <- svyglm(stroke ~ BMI*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.wc.adj <- svyglm(stroke ~ WC*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.whtr.adj <- svyglm(stroke ~ WHtR_001*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.rfm.adj <- svyglm(stroke ~ RFM*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.absi.adj <- svyglm(stroke ~ ABSI_001*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.sad.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+diab.vai.adj <- svyglm(stroke ~ VAI*diabetes_diag + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+
+
+
+diab_bmi_coef <- mod.sum(diab.bmi.adj)
+diab_bmi_coef
+diab_wc_coef <- mod.sum(diab.wc.adj)
+diab_wc_coef
+diab_whtr_coef <- mod.sum(diab.whtr.adj)
+diab_whtr_coef
+diab_rfm_coef <- mod.sum(diab.rfm.adj)
+diab_rfm_coef
+diab_absi_coef <- mod.sum(diab.absi.adj)
+diab_absi_coef
+diab_sad_coef <- mod.sum(diab.sad.adj)
+diab_sad_coef
+diab_vai_coef <- mod.sum(diab.vai.adj)
+diab_vai_coef
+```
+
+```{r}
+regTermTest(diab.bmi.adj, ~ BMI:diabetes_diag)
+regTermTest(diab.wc.adj, ~ WC:diabetes_diag)
+regTermTest(diab.whtr.adj, ~ WHtR_001:diabetes_diag)
+regTermTest(diab.absi.adj, ~ ABSI_001:diabetes_diag)
+regTermTest(diab.sad.adj, ~ avg_Sagittal_Abdominal_Diameter:diabetes_diag)
+regTermTest(diab.rfm.adj, ~ RFM:diabetes_diag)
+regTermTest(diab.vai.adj, ~ VAI:diabetes_diag)
+```
+
+```{r}
+#hypertension subgroup
+
+
+hyp.bmi.adj <- svyglm(stroke ~ BMI*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.wc.adj <- svyglm(stroke ~ WC*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.whtr.adj <- svyglm(stroke ~ WHtR_001*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.rfm.adj <- svyglm(stroke ~ RFM*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.absi.adj <- svyglm(stroke ~ ABSI_001*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.sad.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter*hypertension + Age + Education + Martitus_status + HEI + smoking_status +  diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design, family = quasibinomial())
+
+hyp.vai.adj <- svyglm(stroke ~ VAI*hypertension + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design, family = quasibinomial())
+
+
+
+
+hyp_bmi_coef <- mod.sum(hyp.bmi.adj)
+hyp_bmi_coef
+hyp_wc_coef <- mod.sum(hyp.wc.adj)
+hyp_wc_coef
+hyp_whtr_coef <- mod.sum(hyp.whtr.adj)
+hyp_whtr_coef
+hyp_rfm_coef <- mod.sum(hyp.rfm.adj)
+hyp_rfm_coef
+hyp_absi_coef <- mod.sum(hyp.absi.adj)
+hyp_absi_coef
+hyp_sad_coef <- mod.sum(hyp.sad.adj)
+hyp_sad_coef
+hyp_vai_coef <- mod.sum(hyp.vai.adj)
+hyp_vai_coef
+```
+
+```{r}
+regTermTest(hyp.bmi.adj, ~ BMI:hypertension)
+regTermTest(hyp.wc.adj, ~ WC:hypertension)
+regTermTest(hyp.whtr.adj, ~ WHtR_001:hypertension)
+regTermTest(hyp.absi.adj, ~ ABSI_001:hypertension)
+regTermTest(hyp.sad.adj, ~ avg_Sagittal_Abdominal_Diameter:hypertension)
+regTermTest(hyp.rfm.adj, ~ RFM:hypertension)
+regTermTest(hyp.vai.adj, ~ VAI:hypertension)
+```
+
+```{r}
+#age subgroup coefficient
+#age_bmi_coef <- mod.sum(age.bmi.adj)
+#age_bmi_coef
+#age_wc_coef <- mod.sum(age.wc.adj)
+#age_wc_coef
+#age_whtr_coef <- mod.sum(age.whtr.adj)
+#age_whtr_coef
+#age_rfm_coef <- mod.sum(age.rfm.adj)
+#age_rfm_coef
+#age_absi_coef <- mod.sum(age.absi.adj)
+#age_absi_coef
+#age_sad_coef <- mod.sum(age.sad.adj)
+#age_sad_coef
+#age_vai_coef <- mod.sum(age.vai.adj)
+#age_vai_coef
+
+#BMI:Age_group70-79
+#BMI:Age_group80+
+
+age_bmi_sub <- svycontrast(
+  age.bmi.adj,
+  list(
+    `60-69` = c(BMI = 1),
+    `70-79` = c(BMI = 1, `BMI:Age_group70-79` = 1),
+    `80+` = c(BMI = 1, `BMI:Age_group80+` = 1)
+  )
+)
+
+age_bmi_result <- data.frame(
+  Age_group = names(coef(age_bmi_sub)),
+  log_OR = as.numeric(coef(age_bmi_sub)),
+  SE = as.numeric(SE(age_bmi_sub))
+) %>%
+  mutate(
+    OR = exp(log_OR),
+    CI_lower = exp(log_OR - 1.96 * SE),
+    CI_upper = exp(log_OR + 1.96 * SE),
+    OR_CI = sprintf("%.2f (%.2f–%.2f)", OR, CI_lower, CI_upper)
+  )
+
+age_bmi_result
+regTermTest(age.bmi.adj, ~ BMI:Age_group)
+```
+
+```{r}
+saveRDS(capstone_final, "capstone_final.rds")
+```
+
+```{r}
+#sens test 1
+library(car)
+library(broom)
+library(tidyverse)
+library(dbplyr)
+library(survey)
+
+sen_a_vars <- c(
+  "stroke",
+  "BMI", "WC", "ABSI_001", "WHtR_001", "VAI", "RFM", "avg_Sagittal_Abdominal_Diameter",
+  "Sex", "Age", "Education", "Martitus_status",
+  "HEI", "smoking_status", "hypertension",
+  "diabetes_diag", "congestive_heartfail",
+  "coronary_heart_disease", "angina", "heart_atk"
+)
+
+
+sen_a <- complete.cases(capstone_final[, sen_vars])
+sen_a_dat <- capstone_final[sen_a, ]
+
+# Check sample size
+nrow(capstone_final)
+nrow(sen_a_dat)
+```
+
+```{r}
+nhanes_design_sen <- svydesign(
+  ids = ~SDMVPSU,
+  strata = ~SDMVSTRA,
+  weights = ~WTDRD1_6yr,
+  nest = TRUE,
+  data = sen_a_dat
+)
+```
+
+```{r}
+#BMI sen 1
+bmi.sen.unadj <- svyglm(stroke ~ BMI, design = nhanes_design_sen, family = quasibinomial())
+
+bmi.sen.padj <- svyglm(stroke ~ BMI + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+bmi.sen.adj <- svyglm(stroke ~ BMI + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+bmi_sen_coef_unadj <-tidy(
+ bmi.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+bmi_sen_coef_unadj
+
+bmi_sen_coef_padj <-tidy(
+ bmi.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+bmi_sen_coef_padj
+
+bmi_sen_coef_adj <-tidy(
+ bmi.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+bmi_sen_coef_adj
+```
+
+```{r}
+#WC sen 1
+wc.sen.unadj <- svyglm(stroke ~ WC, design = nhanes_design_sen, family = quasibinomial())
+
+wc.sen.padj <- svyglm(stroke ~ WC + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+wc.sen.adj <- svyglm(stroke ~ WC + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+wc_sen_coef_unadj <-tidy(
+ wc.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+wc_sen_coef_unadj
+
+wc_sen_coef_padj <-tidy(
+ wc.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+wc_sen_coef_padj
+
+wc_sen_coef_adj <-tidy(
+ wc.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+wc_sen_coef_adj
+```
+
+```{r}
+#WHtR sen 1
+whtr.sen.unadj <- svyglm(stroke ~ WHtR_001, design = nhanes_design_sen, family = quasibinomial())
+
+whtr.sen.padj <- svyglm(stroke ~ WHtR_001 + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+whtr.sen.adj <- svyglm(stroke ~ WHtR_001 + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+whtr_sen_coef_unadj <-tidy(
+ whtr.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+whtr_sen_coef_unadj
+
+whtr_sen_coef_padj <-tidy(
+ whtr.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+whtr_sen_coef_padj
+
+whtr_sen_coef_adj <-tidy(
+ whtr.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+whtr_sen_coef_adj
+```
+
+```{r}
+#sad sen 1
+sad.sen.unadj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter, design = nhanes_design_sen, family = quasibinomial())
+
+sad.sen.padj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+sad.sen.adj <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+sad_sen_coef_unadj <-tidy(
+ sad.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+sad_sen_coef_unadj
+
+sad_sen_coef_padj <-tidy(
+ sad.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+sad_sen_coef_padj
+
+sad_sen_coef_adj <-tidy(
+ sad.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+sad_sen_coef_adj
+```
+
+```{r}
+#rfm sen 1
+rfm.sen.unadj <- svyglm(stroke ~ RFM, design = nhanes_design_sen, family = quasibinomial())
+
+rfm.sen.padj <- svyglm(stroke ~ RFM + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+rfm.sen.adj <- svyglm(stroke ~ RFM + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+rfm_sen_coef_unadj <-tidy(
+ rfm.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+rfm_sen_coef_unadj
+
+rfm_sen_coef_padj <-tidy(
+ rfm.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+rfm_sen_coef_padj
+
+rfm_sen_coef_adj <-tidy(
+ rfm.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+rfm_sen_coef_adj
+```
+
+```{r}
+#absi sen 1
+
+absi.sen.unadj <- svyglm(stroke ~ ABSI_001, design = nhanes_design_sen, family = quasibinomial())
+
+absi.sen.padj <- svyglm(stroke ~ ABSI_001 + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+absi.sen.adj <- svyglm(stroke ~ ABSI_001 + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+absi_sen_coef_unadj <-tidy(
+ absi.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+absi_sen_coef_unadj
+
+absi_sen_coef_padj <-tidy(
+ absi.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+absi_sen_coef_padj
+
+absi_sen_coef_adj <-tidy(
+ absi.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+absi_sen_coef_adj
+```
+
+
+
+```{r}
+#absi sen 1
+
+vai.sen.unadj <- svyglm(stroke ~ VAI, design = nhanes_design_sen, family = quasibinomial())
+
+vai.sen.padj <- svyglm(stroke ~ VAI + Age + Education + Martitus_status + HEI + smoking_status, design = nhanes_design_sen, family = quasibinomial())
+
+vai.sen.adj <- svyglm(stroke ~ VAI + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex + congestive_heartfail + coronary_heart_disease + angina + heart_atk, design = nhanes_design_sen, family = quasibinomial())
+
+
+vai_sen_coef_unadj <-tidy(
+ vai.sen.unadj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+vai_sen_coef_unadj
+
+vai_sen_coef_padj <-tidy(
+ vai.sen.padj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+vai_sen_coef_padj
+
+
+vai_sen_coef_adj <-tidy(
+ vai.sen.adj,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+vai_sen_coef_adj
+```
+
+
+
+```{r}
+#sensitivity test 2
+
+bmi.sen2 <- svyglm(stroke ~ BMI + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+bmi_sen2_coef <- tidy(
+ bmi.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+bmi_sen2_coef
+```
+
+
+
+```{r}
+wc.sen2 <- svyglm(stroke ~ WC + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+wc_sen2_coef <- tidy(
+ wc.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+wc_sen2_coef
+```
+
+
+
+```{r}
+whtr.sen2 <- svyglm(stroke ~ WHtR_001 + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+whtr_sen2_coef <- tidy(
+ whtr.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+whtr_sen2_coef
+```
+
+
+
+```{r}
+rfm.sen2 <- svyglm(stroke ~ RFM + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+rfm_sen2_coef <- tidy(
+ rfm.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+rfm_sen2_coef
+```
+
+
+
+```{r}
+absi.sen2 <- svyglm(stroke ~ ABSI_001 + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+absi_sen2_coef <- tidy(
+ absi.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+absi_sen2_coef
+```
+
+
+
+```{r}
+vai.sen2 <- svyglm(stroke ~ VAI + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+vai_sen2_coef <- tidy(
+ vai.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+vai_sen2_coef
+```
+
+
+```{r}
+sad.sen2 <- svyglm(stroke ~ avg_Sagittal_Abdominal_Diameter + Age + Education + Martitus_status + HEI + smoking_status +  hypertension + diabetes_diag + Sex, design = nhanes_design, family = quasibinomial())
+
+sad_sen2_coef <- tidy(
+ sad.sen2,
+conf.int = T,
+conf.level = 0.95,
+exponentiate = T
+ )
+sad_sen2_coef
+```
